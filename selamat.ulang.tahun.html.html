@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Selamat Ulang Tahun 🎉</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#0b1220;
+      --accent:#ff7ab6;
+      --text:#f8fafc;
+      --muted:#93c5fd;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+      font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: radial-gradient(ellipse at 10% 20%, rgba(255,122,182,0.08), transparent 10%),
+                  radial-gradient(ellipse at 90% 80%, rgba(147,197,253,0.06), transparent 10%),
+                  var(--bg);
+      color:var(--text);
+      padding:24px;
+    }
+    .card{
+      width:100%;max-width:920px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:18px;padding:28px;box-shadow:0 8px 30px rgba(2,6,23,0.7);position:relative;overflow:hidden;
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    header{display:flex;gap:20px;align-items:center}
+    .title{
+      font-size:34px;font-weight:700;letter-spacing:-0.02em;margin:0
+    }
+    .subtitle{color:var(--muted);margin-top:6px;font-size:14px}
+
+    .stage{display:flex;gap:30px;margin-top:18px}
+    .left{flex:1;min-width:260px}
+    .right{width:320px;display:flex;flex-direction:column;gap:12px;align-items:center}
+
+    .cake{
+      width:100%;height:260px;background:linear-gradient(180deg,#ffefef,#fff2f7);border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative
+    }
+
+    .name-input{display:flex;gap:8px;margin-top:12px}
+    input[type=text]{flex:1;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text)}
+    button{padding:10px 14px;border-radius:9px;border:0;background:linear-gradient(90deg,var(--accent),#7cc3ff);color:#02203a;font-weight:700;cursor:pointer}
+
+    .balloons{position:absolute;inset:0;pointer-events:none}
+    .balloon{position:absolute;transform-origin:center bottom;opacity:0.95}
+
+    .controls{width:100%;background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;text-align:center}
+    .controls small{display:block;color:var(--muted)}
+
+    footer{margin-top:16px;text-align:center;color:rgba(255,255,255,0.45);font-size:13px}
+
+    /* confetti canvas sits on top */
+    #confetti{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+
+    @media (max-width:820px){
+      .stage{flex-direction:column}
+      .right{width:100%}
+      .cake{height:200px}
+      .title{font-size:26px}
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <canvas id="confetti"></canvas>
+    <div class="balloons" aria-hidden="true">
+      <!-- decorative balloons (SVGs) positioned by JS -->
+    </div>
+
+    <header>
+      <div>
+        <h1 class="title">Selamat Ulang Tahun!</h1>
+        <div class="subtitle">Buat yang spesial — edit namanya lalu tekan "Rayakan" 🎉</div>
+      </div>
+    </header>
+
+    <div class="stage">
+      <div class="left">
+        <div class="cake" id="cake">
+          <svg width="220" height="200" viewBox="0 0 220 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="20" y="80" width="180" height="90" rx="14" fill="#ffdce6" />
+            <rect x="36" y="40" width="148" height="60" rx="10" fill="#ff7ab6" />
+            <g>
+              <ellipse cx="110" cy="175" rx="70" ry="12" fill="#fff2f7" opacity="0.6" />
+              <!-- candles -->
+              <rect x="96" y="18" width="8" height="40" rx="4" fill="#ffd166" />
+              <rect x="102" y="8" width="8" height="50" rx="4" fill="#ffd166" transform="translate(-10 0)" />
+              <rect x="114" y="8" width="8" height="50" rx="4" fill="#ffd166" transform="translate(10 0)" />
+              <circle cx="100" cy="12" r="6" fill="#fff3b0" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="name-input">
+          <input id="name" type="text" value="Nama" aria-label="Nama penerima" />
+          <button id="celebrate">Rayakan</button>
+        </div>
+
+        <div class="controls">
+          <small>Tekan tombol Rayakan untuk memunculkan confetti, balon, dan pesan kejutan.</small>
+        </div>
+      </div>
+
+      <div class="right">
+        <div style="width:100%;text-align:center">
+          <h2 id="greeting" style="margin:0;font-size:20px">Untuk: <span id="greet-name">Nama</span></h2>
+          <p style="margin:10px 0 0;color:var(--muted)">Semoga harimu penuh kebahagiaan ✨</p>
+        </div>
+
+        <div style="width:100%">
+          <button id="toggle-music">Putar Musik (opsional)</button>
+        </div>
+
+        <div style="width:100%">
+          <button id="download-card">Simpan Sebagai Gambar</button>
+        </div>
+
+      </div>
+    </div>
+
+    <footer>File ini dibuat untuk dibuka di VS Code. Gunakan ekstensi Live Server untuk melihat preview.</footer>
+  </div>
+
+  <script>
+    // Simple confetti particles
+    const canvas = document.getElementById('confetti');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+    function resize(){
+      W = canvas.width = canvas.clientWidth;
+      H = canvas.height = canvas.clientHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function rand(min,max){return Math.random()*(max-min)+min}
+
+    class Particle{
+      constructor(){
+        this.reset();
+      }
+      reset(){
+        this.x = rand(0, W);
+        this.y = rand(-H, 0);
+        this.w = rand(6, 12);
+        this.h = rand(6, 18);
+        this.vx = rand(-1.5, 1.5);
+        this.vy = rand(2, 6);
+        this.angle = rand(0, Math.PI*2);
+        this.spin = rand(-0.1, 0.1);
+        this.color = ['#ff7ab6','#ffd166','#7cc3ff','#a7f3d0','#fbcfe8'][Math.floor(rand(0,5))];
+      }
+      update(){
+        this.x += this.vx; this.y += this.vy; this.angle += this.spin;
+        if(this.y > H+20) this.reset();
+      }
+      draw(){
+        ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.angle);
+        ctx.fillStyle = this.color; ctx.fillRect(-this.w/2, -this.h/2, this.w, this.h);
+        ctx.restore();
+      }
+    }
+
+    let particles = [];
+    function startConfetti(){
+      particles = Array.from({length:140}, ()=>new Particle());
+      run();
+    }
+    let raf;
+    function run(){
+      ctx.clearRect(0,0,W,H);
+      for(let p of particles){p.update();p.draw()}
+      raf = requestAnimationFrame(run);
+    }
+    function stopConfetti(){
+      cancelAnimationFrame(raf);
+      particles = [];
+      ctx.clearRect(0,0,W,H);
+    }
+
+    // Balloons (simple DOM elements)
+    const balloonsContainer = document.querySelector('.balloons');
+    function spawnBalloons(){
+      balloonsContainer.innerHTML = '';
+      for(let i=0;i<10;i++){
+        const b = document.createElement('div');
+        b.className = 'balloon';
+        const size = Math.floor(rand(50,120));
+        b.style.width = size+'px'; b.style.height = size*1.2+'px';
+        b.style.left = rand(0,90)+'%'; b.style.top = rand(5,50)+'%';
+        b.style.opacity = rand(0.6,1);
+        b.innerHTML = `<svg viewBox="0 0 64 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="g${i}" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#000" stop-opacity="0.02"/></linearGradient></defs>
+          <ellipse cx="32" cy="30" rx="28" ry="24" fill="${['#ff7ab6','#ffd166','#7cc3ff','#a7f3d0','#fbcfe8'][i%5]}" />
+          <path d="M32 54 L36 72 L28 72 Z" fill="#2b2b2b" opacity="0.08" />
+          <ellipse cx="20" cy="20" rx="6" ry="4" fill="url(#g${i})" />
+        </svg>`;
+        balloonsContainer.appendChild(b);
+        // float animation
+        b.animate([{transform:'translateY(0px)'},{transform:'translateY(-60px)'}],{duration:rand(4000,9000),direction:'alternate',iterations:Infinity,easing:'ease-in-out'});
+      }
+    }
+
+    // Interactions
+    const celebrateBtn = document.getElementById('celebrate');
+    const nameInput = document.getElementById('name');
+    const greetName = document.getElementById('greet-name');
+    const greetingHeader = document.getElementById('greeting');
+
+    celebrateBtn.addEventListener('click', ()=>{
+      const name = nameInput.value.trim() || 'Teman';
+      greetName.textContent = name;
+      greetingHeader.animate([{transform:'scale(0.98)'},{transform:'scale(1)'}],{duration:300,easing:'cubic-bezier(.2,.9,.3,1)'});
+      spawnBalloons(); startConfetti();
+      playAudio();
+      // stop confetti after 9s
+      setTimeout(()=>{stopConfetti(); balloonsContainer.innerHTML=''}, 9000);
+    });
+
+    // Music (optional) - put a file named "happy_birthday.mp3" in same folder to auto-play
+    let audio;
+    function ensureAudio(){
+      if(!audio){
+        audio = new Audio('happy_birthday.mp3');
+        audio.loop = false;
+      }
+    }
+    function playAudio(){
+      ensureAudio();
+      audio.play().catch(()=>{/* blocked by browser autoplay -> user must interact */});
+    }
+
+    document.getElementById('toggle-music').addEventListener('click', ()=>{
+      ensureAudio();
+      if(audio.paused) audio.play(); else audio.pause();
+    });
+
+    // Save card as image (basic) using HTMLCanvas
+    document.getElementById('download-card').addEventListener('click', async ()=>{
+      const node = document.querySelector('.card');
+      // use html2canvas-like approach: draw to canvas manually
+      // Simple fallback: take screenshot of visible card area via SVG foreignObject
+      const serializer = new XMLSerializer();
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${node.clientWidth}' height='${node.clientHeight}'>
+        <foreignObject width='100%' height='100%'>${serializer.serializeToString(node.cloneNode(true))}</foreignObject>
+      </svg>`;
+      const svgBlob = new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = ()=>{
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const cctx = c.getContext('2d');
+        cctx.fillStyle = getComputedStyle(document.body).backgroundColor; cctx.fillRect(0,0,c.width,c.height);
+        cctx.drawImage(img,0,0);
+        const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'kartu_ulang_tahun.png'; a.click();
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    });
+
+    // small nicety: change greeting live when typing
+    nameInput.addEventListener('input', ()=>{greetName.textContent = nameInput.value || 'Nama'});
+
+    // accessibility: allow Enter to trigger
+    nameInput.addEventListener('keydown', (e)=>{if(e.key==='Enter') celebrateBtn.click()});
+
+  </script>
+</body>
+</html>
+happy birthday mp.3.mp3
